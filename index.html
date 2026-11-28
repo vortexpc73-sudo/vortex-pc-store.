@@ -64,7 +64,7 @@ footer{padding:0;color:var(--muted)}
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="#top">VORTEX <b>PC</b></a>
-<nav><a href="#top">الرئيسية</a><a href="#offers">العروض</a><a href="#categories">الأقسام</a><a href="#products">المنتجات</a><a href="#about">عن المتجر</a><a href="#social-links">حساباتنا</a><a href="#admin" id="adminNav">الإدارة</a></nav>
+<nav><a href="#top">الرئيسية</a><a href="#offers">العروض</a><a href="#categories">الأقسام</a><a href="#products">المنتجات</a><a href="#about">عن المتجر</a><a href="#social-links">حساباتنا</a></nav>
 <div class="search"><input id="search" type="search" placeholder="ابحث عن منتج..."></div>
 <button class="cartbtn" id="openCart">السلة (<span id="cartCount">0</span>)</button>
 </div></header>
@@ -172,7 +172,7 @@ $("#checkoutForm").onsubmit=async e=>{
  cart={};saveCart();drawCart();$("#checkoutForm").reset();$("#checkoutMsg").textContent="تم تسجيل طلبك بنجاح. رقم الطلب: "+(data.order_id||"");await loadProducts();
 };
 $("#search").addEventListener("input",renderProducts);$("#sort").addEventListener("change",renderProducts);
-$("#adminNav").onclick=()=>{$("#admin").classList.remove("hidden");setTimeout(()=>$("#admin").scrollIntoView({behavior:"smooth"}),20)};
+if(new URLSearchParams(window.location.search).get("admin")==="1"){$("#admin").classList.remove("hidden");setTimeout(()=>$("#admin").scrollIntoView({behavior:"smooth"}),250)};
 async function checkAdmin(){
  const {data:{session}}=await db.auth.getSession();if(!session){adminUser=null;$("#adminLogin").classList.remove("hidden");$("#adminContent").classList.add("hidden");return}
  const {data:profile,error}=await db.from("profiles").select("role").eq("id",session.user.id).single();
