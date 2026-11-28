@@ -64,6 +64,12 @@ create table if not exists public.order_items (
   subtotal numeric(12,2) not null check (subtotal >= 0),
   created_at timestamptz not null default now()
 );
+alter table public.order_items add column if not exists product_id uuid references public.products(id) on delete set null;
+alter table public.order_items add column if not exists product_name text;
+alter table public.order_items add column if not exists unit_price numeric(12,2) not null default 0;
+alter table public.order_items add column if not exists quantity integer not null default 1;
+alter table public.order_items add column if not exists subtotal numeric(12,2) not null default 0;
+alter table public.order_items add column if not exists created_at timestamptz not null default now();
 
 -- Helper avoids recursive RLS checks on profiles.
 create or replace function public.is_admin()
