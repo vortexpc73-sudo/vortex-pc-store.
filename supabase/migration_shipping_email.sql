@@ -36,7 +36,7 @@ begin
   end if;
 
   if nullif(trim(coalesce(p_email, '')), '') is not null
-     and trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
+     and trim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then
     raise exception 'البريد الإلكتروني غير صحيح';
   end if;
 
