@@ -40,6 +40,7 @@ header{position:sticky;top:0;z-index:20;background:#05070df2;backdrop-filter:blu
 </div></div></section>
 </main>
 <footer><div class="wrap">© VORTEX PC — متجر إكسسوارات الكمبيوتر واللابتوب</div></footer>
+<div class="overlay" id="productDetailsModal"><div class="modal"><div class="modalHead"><h2 id="detailName">تفاصيل المنتج</h2><button class="close" data-close="productDetailsModal">×</button></div><div id="detailContent"></div></div></div>
 <div class="overlay" id="cartModal"><div class="modal"><div class="modalHead"><h2>سلة المشتريات</h2><button class="close" data-close="cartModal">×</button></div><div class="cartItems" id="cartItems"></div><div class="adminHead" style="margin-top:15px"><strong>الإجمالي</strong><strong id="cartTotal">0 ج.م</strong></div><div class="actions"><button class="btn" id="checkoutBtn">إتمام الطلب</button><button class="btn secondary" id="clearCart">تفريغ السلة</button></div><div class="msg" id="cartMsg"></div></div></div>
 <div class="overlay" id="checkoutModal"><div class="modal"><div class="modalHead"><h2>بيانات إتمام الطلب</h2><button class="close" data-close="checkoutModal">×</button></div><form id="checkoutForm"><div class="formGrid">
 <div class="field"><label>الاسم بالكامل</label><input id="cName" required maxlength="120"></div><div class="field"><label>رقم الموبايل</label><input id="cPhone" required type="tel" maxlength="30"></div>
@@ -51,14 +52,14 @@ header{position:sticky;top:0;z-index:20;background:#05070df2;backdrop-filter:blu
 const SUPABASE_URL="https://vbomrsyedrbfgprdfbdh.supabase.co";
 const SUPABASE_KEY="sb_publishable_Oe1H5MVMqxVr8c6_AjXppQ_94QxEc8I";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=s=>document.querySelector(s), money=n=>Number(n||0).toLocaleString("ar-EG")+" ج.م";
+const $=s=>document.querySelector(s), money= n=>Number(n||0).toLocaleString("en-US");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categories=["لابتوبات","سماعات","كيبورد","ماوس","ميكروفونات","شنط لابتوب","باور بانك","إكسسوارات"];
 let products=[],cart={},activeCategory="الكل",adminUser=null;
 try{cart=JSON.parse(localStorage.getItem("vortex_cart_v2")||"{}")}catch{}
 const saveCart=()=>localStorage.setItem("vortex_cart_v2",JSON.stringify(cart));
 function show(id){$("#"+id).classList.add("show")}function hide(id){$("#"+id).classList.remove("show")}
-document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)hide(c.dataset.close);const cat=e.target.closest("[data-category]");if(cat){activeCategory=cat.dataset.category;renderProducts();}});
+document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)hide(c.dataset.close);const cat=e.target.closest("[data-category]");if(cat){activeCategory=cat.dataset.category;renderProducts();}const card=e.target.closest("[data-product]");if(card&&!e.target.closest("[data-add]")){const item=products.find(x=>x.id===card.dataset.product);if(item)showProductDetails(item);}});
 function renderCategories(){
  $("#categoriesList").innerHTML=categories.map(c=>'<button class="catBtn" data-category="'+esc(c)+'">'+esc(c)+'</button>').join("");
  $("#chips").innerHTML=["الكل",...categories].map(c=>'<button class="chip '+(c===activeCategory?"active":"")+'" data-category="'+esc(c)+'">'+esc(c)+'</button>').join("");
@@ -69,13 +70,19 @@ async function loadProducts(){
  if(error){$("#productGrid").innerHTML='<div class="empty">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</div>';console.error(error);return}
  products=data||[];renderProducts();drawCart();
 }
+function showProductDetails(item){
+ $("#detailName").textContent=item.name;
+ $("#detailContent").innerHTML=(item.image_url?'<div class="photo" style="margin-bottom:14px"><img src="'+esc(item.image_url)+'" alt="'+esc(item.name)+'"></div>':'')+
+ '<p class="cat">'+esc(item.category||"")+'</p><p>'+esc(item.description||"لا يوجد وصف لهذا المنتج حاليًا.")+'</p><strong class="price">'+money(item.price)+'</strong><div class="actions"><button class="btn" data-add="'+item.id+'" '+(item.stock<1?'disabled':'')+'>'+(item.stock<1?'غير متوفر':'أضف للسلة')+'</button></div>';
+ show("productDetailsModal");
+}
 function renderProducts(){
  const q=$("#search").value.trim().toLowerCase(),sort=$("#sort").value;
  let list=products.filter(p=>(activeCategory==="الكل"||p.category===activeCategory)&&(!q||(p.name+" "+(p.description||"")+" "+(p.category||"")).toLowerCase().includes(q)));
  if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);
  $("#productCount").textContent=list.length+" منتج";
  $("#chips").innerHTML=["الكل",...categories].map(c=>'<button class="chip '+(c===activeCategory?"active":"")+'" data-category="'+esc(c)+'">'+esc(c)+'</button>').join("");
- $("#productGrid").innerHTML=list.length?list.map(p=>'<article class="card"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>صورة المنتج</span>')+'</div><div class="info"><span class="cat">'+esc(p.category||"")+'</span><strong>'+esc(p.name)+'</strong><span class="muted">'+esc(p.description||"")+'</span><div class="buy"><span class="price">'+money(p.price)+'</span><button class="btn small" data-add="'+p.id+'" '+(p.stock<1?'disabled':'')+'>'+(p.stock<1?'غير متوفر':'أضف للسلة')+'</button></div></div></article>').join(""):'<div class="empty">لسه مفيش منتجات مضافة. هنضيف منتجاتك من لوحة الإدارة.</div>';
+ $("#productGrid").innerHTML=list.length?list.map(p=>'<article class="card" data-product="'+p.id+'" style="cursor:pointer"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.name)+'" loading="lazy">':'<span>صورة المنتج</span>')+'</div><div class="info"><span class="cat">'+esc(p.category||"")+'</span><strong>'+esc(p.name)+'</strong><div class="buy"><span class="price">'+money(p.price)+'</span><button class="btn small" data-add="'+p.id+'" '+(p.stock<1?'disabled':'')+'>'+(p.stock<1?'غير متوفر':'أضف للسلة')+'</button></div></div></article>').join(""):'<div class="empty">لسه مفيش منتجات مضافة. هنضيف منتجاتك من لوحة الإدارة.</div>';
 }
 function addToCart(id){const p=products.find(x=>x.id===id);if(!p||p.stock<1)return;cart[id]=Math.min((cart[id]||0)+1,p.stock);saveCart();drawCart();}
 function changeQty(id,d){const p=products.find(x=>x.id===id);if(!p)return;cart[id]=Math.min(p.stock,(cart[id]||0)+d);if(cart[id]<=0)delete cart[id];saveCart();drawCart();}
