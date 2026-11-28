@@ -33,7 +33,7 @@ header{position:sticky;top:0;z-index:20;background:#05070df2;backdrop-filter:blu
 <div class="adminPanel"><div class="adminHead"><h3>إضافة / تعديل منتج</h3><button class="btn secondary small" id="resetProduct">منتج جديد</button></div><form id="productForm"><input type="hidden" id="productId"><div class="formGrid">
 <div class="field"><label>اسم المنتج</label><input id="pName" required maxlength="140"></div><div class="field"><label>القسم</label><select id="pCategory"><option>لابتوبات</option><option>سماعات</option><option>كيبورد</option><option>ماوس</option><option>ميكروفونات</option><option>شنط لابتوب</option><option>باور بانك</option><option>إكسسوارات</option></select></div>
 <div class="field"><label>السعر بالجنيه</label><input id="pPrice" type="number" min="0" step=".01" required></div><div class="field"><label>الكمية بالمخزون</label><input id="pStock" type="number" min="0" step="1" required value="0"></div>
-<div class="field full"><label>وصف مختصر</label><textarea id="pDescription"></textarea></div><div class="field full"><label>رابط صورة المنتج (اختياري)</label><input id="pImage" type="url" placeholder="https://..."></div>
+<div class="field full"><label>وصف مختصر</label><textarea id="pDescription"></textarea></div><div class="field full"><label>رفع صورة المنتج من الجهاز (اختياري)</label><input id="pImageFile" type="file" accept="image/*"><small class="muted">يفضل صورة JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت.</small></div><div class="field full"><label>أو رابط صورة مباشر (اختياري)</label><input id="pImage" type="url" placeholder="https://..."></div>
 </div><div class="actions"><button class="btn" type="submit">حفظ المنتج</button></div><div class="msg" id="productMsg"></div></form></div>
 <div class="adminPanel"><h3>المنتجات الحالية</h3><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
 <div class="adminPanel"><h3>طلبات العملاء</h3><div class="tableWrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div class="msg" id="ordersMsg"></div></div>
@@ -110,10 +110,22 @@ db.auth.onAuthStateChange(()=>{setTimeout(checkAdmin,0)});
 function resetProductForm(){$("#productForm").reset();$("#productId").value="";$("#pStock").value="0";$("#productMsg").textContent=""}
 $("#resetProduct").onclick=resetProductForm;
 $("#productForm").onsubmit=async e=>{
- e.preventDefault();const id=$("#productId").value;
- const record={name:$("#pName").value.trim(),category:$("#pCategory").value,price:Number($("#pPrice").value),stock:Number($("#pStock").value),description:$("#pDescription").value.trim()||null,image_url:$("#pImage").value.trim()||null,is_active:true};
+ e.preventDefault();const id=$("#productId").value, file=$("#pImageFile").files[0], msg=$("#productMsg");
+ const btn=$("#productForm").querySelector('button[type="submit"]');btn.disabled=true;msg.textContent="جاري حفظ المنتج...";
+ let imageUrl=$("#pImage").value.trim()||null;
+ if(file){
+  if(!file.type.startsWith("image/")){msg.textContent="اختار ملف صورة صحيح.";btn.disabled=false;return}
+  if(file.size>5*1024*1024){msg.textContent="حجم الصورة أكبر من 5 ميجابايت.";btn.disabled=false;return}
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path=adminUser.id+"/"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});
+  if(uploadError){msg.textContent="تعذر رفع الصورة: "+uploadError.message;btn.disabled=false;return}
+  imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+ }
+ const record={name:$("#pName").value.trim(),category:$("#pCategory").value,price:Number($("#pPrice").value),stock:Number($("#pStock").value),description:$("#pDescription").value.trim()||null,image_url:imageUrl,is_active:true};
  const result=id?await db.from("products").update(record).eq("id",id):await db.from("products").insert(record);
- $("#productMsg").textContent=result.error?"تعذر حفظ المنتج: "+result.error.message:"تم حفظ المنتج بنجاح.";
+ btn.disabled=false;
+ msg.textContent=result.error?"تعذر حفظ المنتج: "+result.error.message:"تم حفظ المنتج بنجاح.";
  if(!result.error){resetProductForm();await loadAdmin();await loadProducts();}
 };
 async function loadAdmin(){
