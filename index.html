@@ -90,7 +90,7 @@ footer{padding:0;color:var(--muted)}
 </div><div class="actions"><button class="btn" type="submit">حفظ المنتج</button></div><div class="msg" id="productMsg"></div></form></div>
 <div class="adminPanel"><h3>المنتجات الحالية</h3><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر / الخصم</th><th>الشحن</th><th>عربون الشحن</th><th>المخزون</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
 <div class="adminPanel"><h3>الأكثر طلبًا</h3><p class="sub">أكثر المنتجات طلبًا من الطلبات المسجلة، مع استبعاد الطلبات الملغاة.</p><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>إجمالي الكميات</th></tr></thead><tbody id="bestSellers"><tr><td colspan="2">جاري التحميل...</td></tr></tbody></table></div></div>
-<div class="adminPanel"><h3>طلبات العملاء</h3><p class="sub">اضغط على رقم الطلب لعرض العنوان والمنتجات والملاحظات.</p><div class="orderFilters"><input id="orderSearch" type="search" placeholder="ابحث بالاسم أو الهاتف أو كود الطلب أو المحافظة"><select id="orderStatusFilter"><option value="all">كل الحالات</option><option value="pending">طلبات جديدة</option><option value="confirmed">تم التأكيد</option><option value="processing">قيد التجهيز</option><option value="shipped">تم الشحن</option><option value="delivered">تم التسليم</option><option value="cancelled">ملغي</option></select></div><div class="tableWrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>البريد الإلكتروني</th><th>الشحن</th><th>عربون الشحن</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div class="msg" id="ordersMsg"></div></div>
+<div class="adminPanel"><h3>طلبات العملاء</h3><p class="sub">اضغط على رقم الطلب لعرض العنوان والمنتجات والملاحظات.</p><div class="orderFilters"><input id="orderSearch" type="search" placeholder="ابحث بالاسم أو الهاتف أو كود الطلب أو المحافظة"><select id="orderStatusFilter"><option value="all">كل الحالات</option><option value="pending">طلبات جديدة</option><option value="confirmed">تم التأكيد</option><option value="processing">قيد التجهيز</option><option value="shipped">تم الشحن</option><option value="delivered">تم التسليم</option><option value="cancelled">ملغي</option></select><button class="btn secondary small" id="exportOrdersCsv" type="button">تنزيل نسخة الطلبات CSV</button></div><div class="tableWrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>البريد الإلكتروني</th><th>الشحن</th><th>عربون الشحن</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div class="msg" id="ordersMsg"></div></div>
 </div></div></section>
 
 <section id="return-policy"><div class="wrap"><div class="note"><h2>سياسة الاستبدال والاسترجاع</h2><p class="sub">نلتزم بحقوق المستهلك وفق قانون حماية المستهلك المصري، مع مراعاة الاستثناءات القانونية.</p><h3>🔄 الاستبدال أو الإرجاع بدون سبب</h3><p>يحق للمستهلك طلب استبدال السلعة أو إعادتها واسترداد قيمتها خلال 14 يومًا من تاريخ استلامها، دون إبداء أسباب، مع مراعاة الحالات المستثناة قانونًا.</p><h3>🛠️ المنتجات المعيبة أو غير المطابقة</h3><p>إذا كانت السلعة معيبة أو غير مطابقة للمواصفات أو للغرض المتفق عليه، يحق للمستهلك طلب استبدالها أو إعادتها واسترداد قيمتها خلال 30 يومًا من تاريخ الاستلام، وفقًا للقانون.</p><h3>📌 ملاحظات</h3><ul><li>توجد استثناءات قانونية محددة لبعض السلع أو الحالات، ومنها ما تتعذر إعادته لطبيعته أو تغليفه، أو إذا تغيرت حالته بسبب المستهلك، أو كان مصنوعًا بمواصفات خاصة، وغيرها من الحالات المنصوص عليها قانونًا.</li><li>لا تنتقص هذه السياسة من أي ضمانات أو حقوق قانونية أفضل للمستهلك.</li><li>لبدء طلب الاستبدال أو الإرجاع، تواصل معنا عبر واتساب مع ذكر كود الطلب وصورة المنتج عند الحاجة.</li></ul><a class="btn secondary" href="https://wa.me/201553314865" target="_blank" rel="noopener noreferrer">تواصل بخصوص الاستبدال والاسترجاع</a></div></div></section>
@@ -245,6 +245,25 @@ function renderAdminOrders(loadError){
 }
 $("#orderSearch").addEventListener("input",()=>renderAdminOrders());
 $("#orderStatusFilter").addEventListener("change",()=>renderAdminOrders());
+
+$("#exportOrdersCsv").addEventListener("click",async()=>{
+ const ids=adminOrdersCache.map(o=>o.id);
+ if(!ids.length){$("#ordersMsg").textContent="لا توجد طلبات لتصديرها.";return}
+ $("#exportOrdersCsv").disabled=true;
+ const {data:items,error}=await db.from("order_items").select("order_id,product_name,quantity,unit_price,line_total").in("order_id",ids);
+ if(error){$("#ordersMsg").textContent="تعذر تجهيز ملف الطلبات.";$("#exportOrdersCsv").disabled=false;return}
+ const itemsByOrder={};
+ (items||[]).forEach(i=>{(itemsByOrder[i.order_id]??=[]).push(i.product_name+" × "+i.quantity)});
+ const cols=["رقم الطلب","كود التتبع","العميل","الهاتف","المحافظة","العنوان","البريد الإلكتروني","الحالة","رسوم الشحن","عربون الشحن","قيمة العربون","الإجمالي","المنتجات","تاريخ الطلب"];
+ const rows=adminOrdersCache.map(o=>[o.id,o.tracking_code,o.customer_name,o.phone,o.governorate,o.address,o.email||"",orderStatusNames[o.status]||o.status,o.shipping_fee,o.shipping_deposit_required?"نعم":"لا",o.shipping_deposit_amount||0,o.total,(itemsByOrder[o.id]||[]).join(" | "),new Date(o.created_at).toLocaleString("ar-EG")]);
+ const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=[cols,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+ const link=document.createElement("a");link.href=url;link.download="vortex-pc-orders-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $("#ordersMsg").textContent="تم تجهيز نسخة الطلبات للتنزيل.";
+ $("#exportOrdersCsv").disabled=false;
+});
+
 document.addEventListener("click",async e=>{
  const edit=e.target.closest("[data-edit]");if(edit){const {data:p}=await db.from("products").select("*").eq("id",edit.dataset.edit).single();if(p){$("#productId").value=p.id;$("#pName").value=p.name;$("#pCategory").value=p.category;$("#pPrice").value=p.price;$("#pDiscount").value=discountAmount(p);$("#pFreeShipping").checked=!!p.free_shipping;$("#pIsOffer").checked=!!p.is_offer;$("#pDepositRequired").checked=!!p.requires_shipping_deposit;$("#pStock").value=p.stock;$("#pDescription").value=p.description||"";$("#pImage").value=p.image_url||"";$("#productForm").scrollIntoView({behavior:"smooth"})}}
  const del=e.target.closest("[data-delete]");if(del&&confirm("متأكد إنك عايز تحذف المنتج؟")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);$("#productMsg").textContent=error?"تعذر حذف المنتج: "+error.message:"تم حذف المنتج.";await loadAdmin();await loadProducts();}
