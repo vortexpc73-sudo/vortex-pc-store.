@@ -168,7 +168,7 @@ const upperEgyptGovernors=["بني سويف","الفيوم","المنيا","أس
 function getShippingFee(governorate){return governorate?(lowShippingGovernors.includes(governorate)?100:150):null;}
 function getShippingDeposit(governorate){return upperEgyptGovernors.includes(governorate)?150:100;}
 function updateCheckoutShipping(){
- const gov=$("#cGov").value,hasFree=Object.keys(cart).some(id=>products.some(p=>p.id===id&&p.free_shipping)),fee=hasFree?0:getShippingFee(gov),depositRequired=Object.keys(cart).some(id=>products.some(p=>p.id===id&&p.requires_shipping_deposit));
+ const gov=$("#cGov").value,allFree=Object.keys(cart).length>0&&Object.keys(cart).every(id=>products.some(p=>p.id===id&&p.free_shipping)),fee=allFree?0:getShippingFee(gov),depositRequired=Object.keys(cart).some(id=>products.some(p=>p.id===id&&p.requires_shipping_deposit&&!p.free_shipping));
  const subtotal=Object.entries(cart).reduce((sum,[id,q])=>{const p=products.find(x=>x.id===id);return sum+(p?finalPrice(p)*q:0)},0);
  $("#checkoutShipping").textContent=fee===null?"اختر المحافظة":money(fee)+" ج.م";
  $("#checkoutDepositRow").classList.toggle("hidden",!depositRequired);
