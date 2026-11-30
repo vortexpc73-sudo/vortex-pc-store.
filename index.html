@@ -216,10 +216,22 @@ $("#productForm").onsubmit=async e=>{
 };
 async function loadAdmin(){
  const {data:ps,error:pe}=await db.from("products").select("*").order("created_at",{ascending:false});
- $("#adminProducts").innerHTML=pe?'<tr><td colspan="6">تعذر تحميل المنتجات</td></tr>':(ps||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.category||"")+'</td><td>'+shownPrice(p)+'</td><td>'+(p.free_shipping?'شحن مجاني':'عادي')+'</td><td>'+p.stock+'</td><td><button class="btn secondary small" data-edit="'+p.id+'">تعديل</button> <button class="btn danger small" data-delete="'+p.id+'">حذف</button></td></tr>').join("")||'<tr><td colspan="6">لا توجد منتجات بعد.</td></tr>';
- const {data:os,error:oe}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(100);
- $("#adminOrders").innerHTML=oe?'<tr><td colspan="9">تعذر تحميل الطلبات</td></tr>':(os||[]).map(o=>'<tr><td><button class="btn secondary small" data-order-details="'+o.id+'">'+o.id.slice(0,8)+'</button></td><td>'+esc(o.customer_name)+'</td><td>'+esc(o.phone)+'</td><td>'+esc(o.governorate)+'</td><td>'+esc(o.email||"—")+'</td><td>'+money(o.shipping_fee||0)+'</td><td>'+money(o.total)+'</td><td><select class="status" data-status="'+o.id+'">'+["pending","confirmed","processing","shipped","delivered","cancelled"].map(s=>'<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+({pending:"جديد",confirmed:"تم التأكيد",processing:"قيد التجهيز",shipped:"تم الشحن",delivered:"تم التسليم",cancelled:"ملغي"}[s])+'</option>').join("")+'</select></td><td>'+new Date(o.created_at).toLocaleString("ar-EG")+'</td></tr>').join("")||'<tr><td colspan="9">لا توجد طلبات حتى الآن.</td></tr>';
+ $("#adminProducts").innerHTML=pe?'<tr><td colspan="6">تعذر تحميل المنتجات</td></tr>':(ps||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.category||"")+'</td><td>'+shownPrice(p)+'</td><td>'+(p.free_shipping?"شحن مجاني":"عادي")+'</td><td>'+p.stock+'</td><td><button class="btn secondary small" data-edit="'+p.id+'">تعديل</button> <button class="btn danger small" data-delete="'+p.id+'">حذف</button></td></tr>').join("")||'<tr><td colspan="6">لا توجد منتجات بعد.</td></tr>';
+ const {data:os,error:oe}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(500);
+ adminOrdersCache=os||[];
+ $("#statOrders").textContent=String(adminOrdersCache.length);
+ $("#statPending").textContent=String(adminOrdersCache.filter(o=>o.status==="pending").length);
+ $("#statRevenue").textContent=money(adminOrdersCache.filter(o=>o.status==="delivered").reduce((sum,o)=>sum+Number(o.total||0),0))+" ج.م";
+ $("#statLowStock").textContent=String((ps||[]).filter(p=>Number(p.stock)<=2&&p.is_active).length);
+ renderAdminOrders(oe);
 }
+function renderAdminOrders(loadError){
+ const q=($("#orderSearch")?.value||"").trim().toLowerCase(),status=$("#orderStatusFilter")?.value||"all";
+ const rows=adminOrdersCache.filter(o=>(status==="all"||o.status===status)&&(!q||[o.customer_name,o.phone,o.governorate,o.tracking_code,o.id].some(v=>String(v||"").toLowerCase().includes(q))));
+ $("#adminOrders").innerHTML=loadError?'<tr><td colspan="9">تعذر تحميل الطلبات</td></tr>':rows.map(o=>'<tr><td><button class="btn secondary small" data-order-details="'+o.id+'">'+o.id.slice(0,8)+'</button></td><td>'+esc(o.customer_name)+'</td><td>'+esc(o.phone)+'</td><td>'+esc(o.governorate)+'</td><td>'+esc(o.email||"—")+'</td><td>'+money(o.shipping_fee||0)+'</td><td>'+money(o.total)+'</td><td><select class="status" data-status="'+o.id+'" '+(o.status==="cancelled"?"disabled":"")+'>'+["pending","confirmed","processing","shipped","delivered","cancelled"].map(s=>'<option value="'+s+'" '+(o.status===s?"selected":"")+'>'+({pending:"جديد",confirmed:"تم التأكيد",processing:"قيد التجهيز",shipped:"تم الشحن",delivered:"تم التسليم",cancelled:"ملغي"}[s])+'</option>').join("")+'</select></td><td>'+new Date(o.created_at).toLocaleString("ar-EG")+'</td></tr>').join("")||'<tr><td colspan="9">لا توجد طلبات مطابقة.</td></tr>';
+}
+$("#orderSearch").addEventListener("input",()=>renderAdminOrders());
+$("#orderStatusFilter").addEventListener("change",()=>renderAdminOrders());
 document.addEventListener("click",async e=>{
  const edit=e.target.closest("[data-edit]");if(edit){const {data:p}=await db.from("products").select("*").eq("id",edit.dataset.edit).single();if(p){$("#productId").value=p.id;$("#pName").value=p.name;$("#pCategory").value=p.category;$("#pPrice").value=p.price;$("#pDiscount").value=discountAmount(p);$("#pFreeShipping").checked=!!p.free_shipping;$("#pIsOffer").checked=!!p.is_offer;$("#pStock").value=p.stock;$("#pDescription").value=p.description||"";$("#pImage").value=p.image_url||"";$("#productForm").scrollIntoView({behavior:"smooth"})}}
  const del=e.target.closest("[data-delete]");if(del&&confirm("متأكد إنك عايز تحذف المنتج؟")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);$("#productMsg").textContent=error?"تعذر حذف المنتج: "+error.message:"تم حذف المنتج.";await loadAdmin();await loadProducts();}
