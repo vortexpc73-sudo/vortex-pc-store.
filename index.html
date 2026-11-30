@@ -103,7 +103,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money= n=>Number(n||0).toLocaleString("en-US");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categories=["لابتوبات","سماعات","كيبورد","ماوس","ميكروفونات","شنط لابتوب","باور بانك","إكسسوارات"];
-let products=[],cart={},activeCategory="الكل",adminUser=null;
+let products=[],cart={},activeCategory="الكل",adminUser=null,adminOrdersCache=[];
 try{cart=JSON.parse(localStorage.getItem("vortex_cart_v2")||"{}")}catch{}
 const saveCart=()=>localStorage.setItem("vortex_cart_v2",JSON.stringify(cart));
 function show(id){$("#"+id).classList.add("show")}function hide(id){$("#"+id).classList.remove("show")}
