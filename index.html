@@ -223,13 +223,13 @@ $("#productForm").onsubmit=async e=>{
 };
 async function loadAdmin(){
  const {data:ps,error:pe}=await db.from("products").select("*").order("created_at",{ascending:false});
- $("#adminProducts").innerHTML=pe?'<tr><td colspan="7">تعذر تحميل المنتجات</td></tr>':(ps||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.category||"")+'</td><td>'+shownPrice(p)+'</td><td>'+(p.free_shipping?"شحن مجاني":"عادي")+'</td><td>'+(p.requires_shipping_deposit?"مطلوب":"—")+'</td><td>'+p.stock+'</td><td><button class="btn secondary small" data-edit="'+p.id+'">تعديل</button> <button class="btn danger small" data-delete="'+p.id+'">حذف</button></td></tr>').join("")||'<tr><td colspan="7">لا توجد منتجات بعد.</td></tr>';
+ $("#adminProducts").innerHTML=pe?'<tr><td colspan="7">تعذر تحميل المنتجات</td></tr>':(ps||[]).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.category||"")+'</td><td>'+shownPrice(p)+'</td><td>'+(p.free_shipping?"شحن مجاني":"عادي")+'</td><td>'+(p.requires_shipping_deposit?"مطلوب":"—")+'</td><td><input type="number" min="0" step="1" value="'+Number(p.stock||0)+'" data-stock-input="'+p.id+'" style="width:76px;background:var(--navy);border:1px solid var(--line);border-radius:7px;padding:6px"><button class="btn secondary small" type="button" data-save-stock="'+p.id+'">حفظ</button></td><td><button class="btn secondary small" data-edit="'+p.id+'">تعديل</button> <button class="btn danger small" data-delete="'+p.id+'">حذف</button></td></tr>').join("")||'<tr><td colspan="7">لا توجد منتجات بعد.</td></tr>';
  const {data:os,error:oe}=await db.from("orders").select("*").order("created_at",{ascending:false}).limit(500);
  adminOrdersCache=os||[];
  $("#statOrders").textContent=String(adminOrdersCache.length);
  $("#statPending").textContent=String(adminOrdersCache.filter(o=>o.status==="pending").length);
  $("#statRevenue").textContent=money(adminOrdersCache.filter(o=>o.status==="delivered").reduce((sum,o)=>sum+Number(o.total||0),0))+" ج.م";
- $("#statLowStock").textContent=String((ps||[]).filter(p=>Number(p.stock)<=2&&p.is_active).length);
+ $("#statLowStock").textContent=String((ps||[]).filter(p=>Number(p.stock)<=3&&p.is_active).length);
  renderAdminOrders(oe);
  const {data:oi}=await db.from("order_items").select("order_id,product_name,quantity").limit(2000);
  const validOrderIds=new Set(adminOrdersCache.filter(o=>o.status!=="cancelled").map(o=>o.id));
@@ -265,6 +265,7 @@ $("#exportOrdersCsv").addEventListener("click",async()=>{
 });
 
 document.addEventListener("click",async e=>{
+ const stockBtn=e.target.closest("[data-save-stock]");if(stockBtn){const field=document.querySelector('[data-stock-input="'+stockBtn.dataset.saveStock+'"]');const qty=Number(field?.value);if(!Number.isInteger(qty)||qty<0){$("#productMsg").textContent="اكتب كمية صحيحة للمخزون.";return}stockBtn.disabled=true;const {error}=await db.from("products").update({stock:qty}).eq("id",stockBtn.dataset.saveStock);stockBtn.disabled=false;$("#productMsg").textContent=error?"تعذر تحديث المخزون: "+error.message:"تم تحديث المخزون بنجاح.";await loadAdmin();await loadProducts();}
  const edit=e.target.closest("[data-edit]");if(edit){const {data:p}=await db.from("products").select("*").eq("id",edit.dataset.edit).single();if(p){$("#productId").value=p.id;$("#pName").value=p.name;$("#pCategory").value=p.category;$("#pPrice").value=p.price;$("#pDiscount").value=discountAmount(p);$("#pFreeShipping").checked=!!p.free_shipping;$("#pIsOffer").checked=!!p.is_offer;$("#pDepositRequired").checked=!!p.requires_shipping_deposit;$("#pStock").value=p.stock;$("#pDescription").value=p.description||"";$("#pImage").value=p.image_url||"";$("#productForm").scrollIntoView({behavior:"smooth"})}}
  const del=e.target.closest("[data-delete]");if(del&&confirm("متأكد إنك عايز تحذف المنتج؟")){const {error}=await db.from("products").delete().eq("id",del.dataset.delete);$("#productMsg").textContent=error?"تعذر حذف المنتج: "+error.message:"تم حذف المنتج.";await loadAdmin();await loadProducts();}
 });
