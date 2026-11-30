@@ -89,6 +89,7 @@ footer{padding:0;color:var(--muted)}
 <div class="field full"><label>وصف مختصر</label><textarea id="pDescription"></textarea></div><div class="field"><label><input id="pFreeShipping" type="checkbox" style="width:auto"> شحن مجاني</label></div><div class="field"><label><input id="pIsOffer" type="checkbox" style="width:auto"> عرضه في قسم العروض</label></div><div class="field"><label><input id="pDepositRequired" type="checkbox" style="width:auto"> يتطلب عربون شحن مسبق</label></div><div class="field full"><label>رفع صورة المنتج من الجهاز (اختياري)</label><input id="pImageFile" type="file" accept="image/*"><small class="muted">يفضل صورة JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت.</small></div><div class="field full"><label>أو رابط صورة مباشر (اختياري)</label><input id="pImage" type="url" placeholder="https://..."></div>
 </div><div class="actions"><button class="btn" type="submit">حفظ المنتج</button></div><div class="msg" id="productMsg"></div></form></div>
 <div class="adminPanel"><h3>المنتجات الحالية</h3><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر / الخصم</th><th>الشحن</th><th>عربون الشحن</th><th>المخزون</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
+<div class="adminPanel"><h3>الأكثر طلبًا</h3><p class="sub">أكثر المنتجات طلبًا من الطلبات المسجلة، مع استبعاد الطلبات الملغاة.</p><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>إجمالي الكميات</th></tr></thead><tbody id="bestSellers"><tr><td colspan="2">جاري التحميل...</td></tr></tbody></table></div></div>
 <div class="adminPanel"><h3>طلبات العملاء</h3><p class="sub">اضغط على رقم الطلب لعرض العنوان والمنتجات والملاحظات.</p><div class="orderFilters"><input id="orderSearch" type="search" placeholder="ابحث بالاسم أو الهاتف أو كود الطلب أو المحافظة"><select id="orderStatusFilter"><option value="all">كل الحالات</option><option value="pending">طلبات جديدة</option><option value="confirmed">تم التأكيد</option><option value="processing">قيد التجهيز</option><option value="shipped">تم الشحن</option><option value="delivered">تم التسليم</option><option value="cancelled">ملغي</option></select></div><div class="tableWrap"><table><thead><tr><th>رقم الطلب</th><th>العميل</th><th>الهاتف</th><th>المحافظة</th><th>البريد الإلكتروني</th><th>الشحن</th><th>عربون الشحن</th><th>الإجمالي</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody id="adminOrders"></tbody></table></div><div class="msg" id="ordersMsg"></div></div>
 </div></div></section>
 
@@ -230,6 +231,12 @@ async function loadAdmin(){
  $("#statRevenue").textContent=money(adminOrdersCache.filter(o=>o.status==="delivered").reduce((sum,o)=>sum+Number(o.total||0),0))+" ج.م";
  $("#statLowStock").textContent=String((ps||[]).filter(p=>Number(p.stock)<=2&&p.is_active).length);
  renderAdminOrders(oe);
+ const {data:oi}=await db.from("order_items").select("order_id,product_name,quantity").limit(2000);
+ const validOrderIds=new Set(adminOrdersCache.filter(o=>o.status!=="cancelled").map(o=>o.id));
+ const sold={};
+ (oi||[]).forEach(item=>{if(validOrderIds.has(item.order_id))sold[item.product_name]=(sold[item.product_name]||0)+Number(item.quantity||0)});
+ const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ $("#bestSellers").innerHTML=top.length?top.map(([name,qty])=>'<tr><td>'+esc(name)+'</td><td>'+qty+'</td></tr>').join(""):'<tr><td colspan="2">لسه مفيش بيانات كفاية.</td></tr>';
 }
 function renderAdminOrders(loadError){
  const q=($("#orderSearch")?.value||"").trim().toLowerCase(),status=$("#orderStatusFilter")?.value||"all";
