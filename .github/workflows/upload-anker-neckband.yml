@@ -1,0 +1,34 @@
+name: Upload Anker neckband image
+on:
+  push:
+    paths:
+      - "uploads/anker-neckband.webp.b64"
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload image and attach to product
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          base64 -d uploads/anker-neckband.webp.b64 > /tmp/anker-neckband.webp
+          curl --fail-with-body --silent --show-error \
+            -X POST "$SUPABASE_URL/storage/v1/object/product-images/anker-neckband.webp" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: image/webp" \
+            -H "x-upsert: true" \
+            --data-binary @/tmp/anker-neckband.webp
+          curl --fail-with-body --silent --show-error \
+            -X PATCH "$SUPABASE_URL/rest/v1/products?id=eq.73ef1b81-2d1b-4b34-b304-c1d6e3937c26" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=minimal" \
+            --data '{"image_url":"'"$SUPABASE_URL"'/storage/v1/object/public/product-images/anker-neckband.webp","stock":10}'
