@@ -86,7 +86,7 @@ footer{padding:0;color:var(--muted)}
 <div class="adminPanel"><div class="adminHead"><h3>إضافة / تعديل منتج</h3><button class="btn secondary small" id="resetProduct">منتج جديد</button></div><form id="productForm"><input type="hidden" id="productId"><div class="formGrid">
 <div class="field"><label>اسم المنتج</label><input id="pName" required maxlength="140"></div><div class="field"><label>القسم</label><select id="pCategory"><option>لابتوبات</option><option>سماعات</option><option>كيبورد</option><option>ماوس</option><option>ميكروفونات</option><option>شنط لابتوب</option><option>باور بانك</option><option>إكسسوارات</option></select></div>
 <div class="field"><label>السعر بالجنيه</label><input id="pPrice" type="number" min="0" step=".01" required></div><div class="field"><label>قيمة الخصم بالجنيه</label><input id="pDiscount" type="number" min="0" step=".01" value="0" placeholder="مثال: 50"></div><div class="field"><label>الكمية بالمخزون</label><input id="pStock" type="number" min="0" step="1" required value="0"></div>
-<div class="field full"><label>وصف مختصر</label><textarea id="pDescription"></textarea></div><div class="field"><label><input id="pFreeShipping" type="checkbox" style="width:auto"> شحن مجاني</label></div><div class="field"><label><input id="pIsOffer" type="checkbox" style="width:auto"> عرضه في قسم العروض</label></div><div class="field"><label><input id="pDepositRequired" type="checkbox" style="width:auto"> يتطلب عربون شحن مسبق</label></div><div class="field full"><label>رفع صورة المنتج من الجهاز (اختياري)</label><input id="pImageFile" type="file" accept="image/*"><small class="muted">يفضل صورة JPG أو PNG أو WebP، بحد أقصى 5 ميجابايت.</small></div><div class="field full"><label>أو رابط صورة مباشر (اختياري)</label><input id="pImage" type="url" placeholder="https://..."></div>
+<div class="field full"><label>وصف مختصر</label><textarea id="pDescription"></textarea></div><div class="field"><label><input id="pFreeShipping" type="checkbox" style="width:auto"> شحن مجاني</label></div><div class="field"><label><input id="pIsOffer" type="checkbox" style="width:auto"> عرضه في قسم العروض</label></div><div class="field"><label><input id="pDepositRequired" type="checkbox" style="width:auto"> يتطلب عربون شحن مسبق</label></div><div class="field full"><label>صورة المنتج من جهازك</label><input id="pImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><small class="muted">الصورة مطلوبة عند إضافة منتج جديد. JPG أو PNG أو WebP أو GIF، بحد أقصى 5 ميجابايت. سيتم رفعها تلقائيًا إلى مخزن صور المتجر.</small><div id="pImagePreviewWrap" class="hidden" style="margin-top:10px"><img id="pImagePreview" alt="معاينة صورة المنتج" style="max-width:180px;max-height:140px;object-fit:contain;border-radius:10px;border:1px solid var(--line)"></div></div><div class="field full"><label>أو رابط صورة مباشر (اختياري)</label><input id="pImage" type="url" placeholder="https://..."><small class="muted">لو رفعت صورة من الجهاز، سيتم استخدام الصورة المرفوعة بدل الرابط.</small></div>
 </div><div class="actions"><button class="btn" type="submit">حفظ المنتج</button></div><div class="msg" id="productMsg"></div></form></div>
 <div class="adminPanel"><h3>المنتجات الحالية</h3><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>القسم</th><th>السعر / الخصم</th><th>الشحن</th><th>عربون الشحن</th><th>المخزون</th><th>إجراءات</th></tr></thead><tbody id="adminProducts"></tbody></table></div></div>
 <div class="adminPanel"><h3>الأكثر طلبًا</h3><p class="sub">أكثر المنتجات طلبًا من الطلبات المسجلة، مع استبعاد الطلبات الملغاة.</p><div class="tableWrap"><table><thead><tr><th>المنتج</th><th>إجمالي الكميات</th></tr></thead><tbody id="bestSellers"><tr><td colspan="2">جاري التحميل...</td></tr></tbody></table></div></div>
@@ -203,26 +203,44 @@ async function checkAdmin(){
 $("#loginBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("#adminEmail").value,password:$("#adminPassword").value});$("#loginMsg").textContent=error?"تعذر تسجيل الدخول. راجع البريد وكلمة المرور.":"تم تسجيل الدخول.";if(!error)await checkAdmin()};
 $("#logoutBtn").onclick=async()=>{await db.auth.signOut();await checkAdmin()};
 db.auth.onAuthStateChange(()=>{setTimeout(checkAdmin,0)});
-function resetProductForm(){$("#productForm").reset();$("#productId").value="";$("#pStock").value="0";$("#productMsg").textContent=""}
+function resetProductForm(){$("#productForm").reset();$("#productId").value="";$("#pStock").value="10";$("#pImagePreviewWrap").classList.add("hidden");$("#pImagePreview").removeAttribute("src");$("#productMsg").textContent=""}
 $("#resetProduct").onclick=resetProductForm;
+$("#pImageFile").addEventListener("change",()=>{
+ const file=$("#pImageFile").files[0],wrap=$("#pImagePreviewWrap"),preview=$("#pImagePreview");
+ if(!file){wrap.classList.add("hidden");preview.removeAttribute("src");return}
+ if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){wrap.classList.add("hidden");preview.removeAttribute("src");$("#productMsg").textContent="اختار صورة JPG أو PNG أو WebP أو GIF بحجم لا يتجاوز 5 ميجابايت.";return}
+ preview.src=URL.createObjectURL(file);wrap.classList.remove("hidden");$("#productMsg").textContent="";
+});
 $("#productForm").onsubmit=async e=>{
- e.preventDefault();const id=$("#productId").value, file=$("#pImageFile").files[0], msg=$("#productMsg");
- const btn=$("#productForm").querySelector('button[type="submit"]');btn.disabled=true;msg.textContent="جاري حفظ المنتج...";
+ e.preventDefault();
+ const id=$("#productId").value,file=$("#pImageFile").files[0],msg=$("#productMsg");
+ const btn=$("#productForm").querySelector('button[type="submit"]');
  let imageUrl=$("#pImage").value.trim()||null;
- if(file){
-  if(!file.type.startsWith("image/")){msg.textContent="اختار ملف صورة صحيح.";btn.disabled=false;return}
-  if(file.size>5*1024*1024){msg.textContent="حجم الصورة أكبر من 5 ميجابايت.";btn.disabled=false;return}
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-  const path=adminUser.id+"/"+crypto.randomUUID()+"."+ext;
-  const {error:uploadError}=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});
-  if(uploadError){msg.textContent="تعذر رفع الصورة: "+uploadError.message;btn.disabled=false;return}
-  imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
- }
- const price=Number($("#pPrice").value),discountAmountInput=Number($("#pDiscount").value)||0;if(discountAmountInput<0||discountAmountInput>price){msg.textContent="قيمة الخصم لازم تكون من 0 إلى سعر المنتج.";btn.disabled=false;return}const discount=price>0?(discountAmountInput/price)*100:0;const record={name:$("#pName").value.trim(),category:$("#pCategory").value,price,discount_percent:discount,free_shipping:$("#pFreeShipping").checked,is_offer:$("#pIsOffer").checked,requires_shipping_deposit:$("#pDepositRequired").checked,stock:Number($("#pStock").value),description:$("#pDescription").value.trim()||null,image_url:imageUrl,is_active:true};
- const result=id?await db.from("products").update(record).eq("id",id):await db.from("products").insert(record);
- btn.disabled=false;
- msg.textContent=result.error?"تعذر حفظ المنتج: "+result.error.message:"تم حفظ المنتج بنجاح.";
- if(!result.error){resetProductForm();await loadAdmin();await loadProducts();}
+ if(!id&&!file&&!imageUrl){msg.textContent="ارفع صورة المنتج قبل الحفظ.";$("#pImageFile").focus();return}
+ if(file&&(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)){msg.textContent="اختار صورة JPG أو PNG أو WebP أو GIF بحجم لا يتجاوز 5 ميجابايت.";return}
+ const price=Number($("#pPrice").value),discountAmountInput=Number($("#pDiscount").value)||0;
+ if(discountAmountInput<0||discountAmountInput>price){msg.textContent="قيمة الخصم لازم تكون من 0 إلى سعر المنتج.";return}
+ btn.disabled=true;
+ try{
+  if(file){
+   msg.textContent="1/2 جاري رفع الصورة إلى مخزن صور المتجر...";
+   const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif" })[file.type];
+   const path=adminUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const {data:uploaded,error:uploadError}=await db.storage.from("product-images").upload(path,file,{upsert:false,cacheControl:"3600",contentType:file.type});
+   if(uploadError)throw new Error("فشل رفع الصورة: "+uploadError.message);
+   const publicResult=db.storage.from("product-images").getPublicUrl(uploaded.path);
+   imageUrl=publicResult?.data?.publicUrl||null;
+   if(!imageUrl)throw new Error("تم رفع الصورة لكن تعذر إنشاء رابط عرضها.");
+  }
+  msg.textContent="2/2 جاري حفظ بيانات المنتج وربط الصورة...";
+  const discount=price>0?(discountAmountInput/price)*100:0;
+  const record={name:$("#pName").value.trim(),category:$("#pCategory").value,price,discount_percent:discount,free_shipping:$("#pFreeShipping").checked,is_offer:$("#pIsOffer").checked,requires_shipping_deposit:$("#pDepositRequired").checked,stock:Number($("#pStock").value),description:$("#pDescription").value.trim()||null,image_url:imageUrl,is_active:true};
+  const result=id?await db.from("products").update(record).eq("id",id):await db.from("products").insert(record);
+  if(result.error)throw new Error("تم رفع الصورة لكن تعذر حفظ بيانات المنتج: "+result.error.message);
+  msg.textContent="تم رفع الصورة وحفظ المنتج بنجاح.";
+  resetProductForm();await loadAdmin();await loadProducts();
+ }catch(err){msg.textContent=err?.message||"حدث خطأ غير متوقع أثناء رفع الصورة أو حفظ المنتج."}
+ finally{btn.disabled=false}
 };
 async function loadAdmin(){
  const {data:ps,error:pe}=await db.from("products").select("*").order("created_at",{ascending:false});
