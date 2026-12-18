@@ -125,14 +125,14 @@ function renderCategories(){
 }
 async function loadProducts(){
  $("#productGrid").innerHTML='<div class="empty">جاري تحميل المنتجات...</div>';
- const {data,error}=await db.from("products").select("id,name,description,category,price,discount_percent,free_shipping,is_offer,requires_shipping_deposit,stock,image_url,is_active,created_at").eq("is_active",true).order("created_at",{ascending:false});
+ const {data,error}=await db.from("products").select("id,name,description,category,price,discount_percent,free_shipping,shipping_fee,is_offer,requires_shipping_deposit,stock,image_url,is_active,created_at").eq("is_active",true).order("created_at",{ascending:false});
  if(error){$("#productGrid").innerHTML='<div class="empty">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</div>';console.error(error);return}
  products=data||[];renderProducts();renderOffers();drawCart();updateCheckoutShipping();
 }
 function discountPercent(p){return Math.max(0,Math.min(100,Number(p.discount_percent)||0))}
 function discountAmount(p){return Math.round(Number(p.price)*discountPercent(p)/100*100)/100}
 function finalPrice(p){return Math.max(0,Math.round((Number(p.price)-discountAmount(p))*100)/100)}
-function badges(p){return (discountPercent(p)?'<span class="offerBadge">خصم '+money(discountAmount(p))+' ج.م</span>':'')+(p.free_shipping?'<span class="freeShipBadge">🚚 شحن مجاني</span>':'')+(p.requires_shipping_deposit?'<span class="offerBadge">💳 عربون شحن مسبق</span>':'')}
+function badges(p){return (discountPercent(p)?'<span class="offerBadge">خصم '+money(discountAmount(p))+' ج.م</span>':'')+(p.free_shipping?'<span class="freeShipBadge">🚚 شحن مجاني</span>':'')+(Number(p.shipping_fee)>0?'<span class="freeShipBadge">🚚 شحن '+money(p.shipping_fee)+' ج.م لكل المحافظات</span>':'')+(p.requires_shipping_deposit?'<span class="offerBadge">💳 عربون شحن مسبق</span>':'')}
 function shownPrice(p){return discountPercent(p)?'<span class="oldPrice">'+money(p.price)+' ج.م</span> <span class="offerPrice">'+money(finalPrice(p))+' ج.م</span>':money(p.price)+' ج.م'}function renderOffers(){const a=products.filter(p=>p.is_offer);$("#offersGrid").innerHTML=a.length?a.map(p=>'<article class="card" data-product="'+p.id+'"><div class="photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'">':'')+'</div><div class="info">'+badges(p)+'<strong>'+esc(p.name)+'</strong><div>'+shownPrice(p)+'</div><button class="btn small" data-add="'+p.id+'">أضف للسلة</button></div></article>').join(""):'<div class="empty">مفيش عروض متاحة حاليًا.</div>'}
 function showProductDetails(item){
  $("#detailImage").innerHTML=item.image_url?'<img src="'+esc(item.image_url)+'" alt="'+esc(item.name)+'">':'<span class="photo-placeholder">صورة المنتج</span>';
@@ -171,7 +171,10 @@ const upperEgyptGovernors=["بني سويف","الفيوم","المنيا","أس
 function getShippingFee(governorate){return governorate?(lowShippingGovernors.includes(governorate)?100:150):null;}
 function getShippingDeposit(governorate){return upperEgyptGovernors.includes(governorate)?150:100;}
 function updateCheckoutShipping(){
- const gov=$("#cGov").value,allFree=Object.keys(cart).length>0&&Object.keys(cart).every(id=>products.some(p=>p.id===id&&p.free_shipping)),fee=allFree?0:getShippingFee(gov),depositRequired=Object.keys(cart).some(id=>products.some(p=>p.id===id&&p.requires_shipping_deposit&&!p.free_shipping));
+ const gov=$("#cGov").value,ids=Object.keys(cart).filter(id=>Number(cart[id])>0),allFree=ids.length>0&&ids.every(id=>products.some(p=>p.id===id&&p.free_shipping));
+ const hasRegular=ids.some(id=>products.some(p=>p.id===id&&!p.free_shipping&&(p.shipping_fee===null||p.shipping_fee===undefined)));
+ const specialFee=ids.reduce((sum,id)=>{const p=products.find(x=>x.id===id);return sum+(p&&!p.free_shipping&&Number(p.shipping_fee)>0?Number(p.shipping_fee):0)},0);
+ const baseFee=hasRegular?getShippingFee(gov):0,fee=allFree?0:(baseFee===null?null:baseFee+specialFee),depositRequired=ids.some(id=>products.some(p=>p.id===id&&p.requires_shipping_deposit&&!p.free_shipping));
  const subtotal=Object.entries(cart).reduce((sum,[id,q])=>{const p=products.find(x=>x.id===id);return sum+(p?finalPrice(p)*q:0)},0);
  $("#checkoutShipping").textContent=fee===null?"اختر المحافظة":money(fee)+" ج.م";
  $("#checkoutDepositRow").classList.toggle("hidden",!depositRequired);
