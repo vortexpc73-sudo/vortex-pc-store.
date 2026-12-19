@@ -103,8 +103,8 @@ footer{padding:0;color:var(--muted)}
 <div class="overlay" id="checkoutModal"><div class="modal"><div class="modalHead"><h2>إتمام الطلب / الطلب السريع</h2><button class="close" data-close="checkoutModal">×</button></div><div class="quick-order-note">اكتب بياناتك وعنوان التوصيل بالتفصيل. لو أحد المنتجات يتطلب عربون شحن، هتظهر قيمته قبل تأكيد الطلب، وهو جزء من رسوم الشحن مش مبلغ إضافي عليها.</div><form id="checkoutForm"><div class="formGrid">
 <div class="field"><label>الاسم بالكامل <span class="requiredMark">*</span></label><input id="cName" required maxlength="120" autocomplete="name"></div><div class="field"><label>رقم الموبايل <span class="requiredMark">*</span></label><input id="cPhone" required type="tel" maxlength="30" autocomplete="tel"></div>
 <div class="field"><label>البريد الإلكتروني (اختياري)</label><input id="cEmail" type="email" maxlength="180" autocomplete="email" placeholder="example@email.com"></div><div class="field"><label>المحافظة <span class="requiredMark">*</span></label><select id="cGov" required><option value="">اختر المحافظة</option><option>بورسعيد</option><option>القاهرة</option><option>الجيزة</option><option>الإسكندرية</option><option>بني سويف</option><option>الشرقية</option><option>الدقهلية</option><option>القليوبية</option><option>الغربية</option><option>المنوفية</option><option>البحيرة</option><option>كفر الشيخ</option><option>دمياط</option><option>الإسماعيلية</option><option>السويس</option><option>شمال سيناء</option><option>جنوب سيناء</option><option>الفيوم</option><option>المنيا</option><option>أسيوط</option><option>سوهاج</option><option>قنا</option><option>الأقصر</option><option>أسوان</option><option>البحر الأحمر</option><option>مطروح</option><option>الوادي الجديد</option></select></div><div class="field"><label>المدينة / المنطقة <span class="requiredMark">*</span></label><input id="cCity" required autocomplete="address-level2"></div>
-<div class="field full"><label>العنوان بالتفصيل <span class="requiredMark">*</span></label><textarea id="cAddress" required autocomplete="street-address"></textarea></div><div class="field full"><label>ملاحظات (اختياري)</label><textarea id="cNotes"></textarea></div>
-</div><div class="shippingCheckoutSummary" id="shippingCheckoutSummary"><div><span>رسوم الشحن</span><strong id="checkoutShipping">اختر المحافظة</strong></div><div id="checkoutDepositRow" class="hidden"><span>عربون الشحن المطلوب مقدمًا (ضمن رسوم الشحن)</span><strong id="checkoutDeposit">—</strong></div><div><span>إجمالي المنتجات</span><strong id="checkoutSubtotal">0 ج.م</strong></div><div class="grandTotal"><span>الإجمالي شامل الشحن</span><strong id="checkoutGrandTotal">—</strong></div></div><div class="actions"><button class="btn" type="submit" id="submitOrder">تأكيد الطلب</button></div><div class="msg" id="checkoutMsg"></div></form></div></div>
+<div class="field full"><label>العنوان بالتفصيل <span class="requiredMark">*</span></label><textarea id="cAddress" required autocomplete="street-address"></textarea></div><div class="field full"><label>ملاحظات (اختياري)</label><textarea id="cNotes"></textarea></div><div class="field full"><label>كود الخصم (اختياري)</label><div style="display:flex;gap:8px"><input id="couponCodeInput" maxlength="40" placeholder="اكتب كود الخصم" style="flex:1;text-transform:uppercase"><button class="btn secondary" type="button" id="applyCouponBtn">تطبيق</button></div><small id="couponMsg" class="muted">لو معاك كود خصم اكتبه واضغط تطبيق.</small></div>
+</div><div class="shippingCheckoutSummary" id="shippingCheckoutSummary"><div><span>رسوم الشحن</span><strong id="checkoutShipping">اختر المحافظة</strong></div><div id="checkoutDepositRow" class="hidden"><span>عربون الشحن المطلوب مقدمًا (ضمن رسوم الشحن)</span><strong id="checkoutDeposit">—</strong></div><div><span>إجمالي المنتجات</span><strong id="checkoutSubtotal">0 ج.م</strong></div><div id="checkoutDiscountRow" class="hidden"><span>خصم الكوبون</span><strong id="checkoutDiscount">0 ج.م</strong></div><div class="grandTotal"><span>الإجمالي شامل الشحن</span><strong id="checkoutGrandTotal">—</strong></div></div><div class="actions"><button class="btn" type="submit" id="submitOrder">تأكيد الطلب</button></div><div class="msg" id="checkoutMsg"></div></form></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://vbomrsyedrbfgprdfbdh.supabase.co";
@@ -113,7 +113,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s), money= n=>Number(n||0).toLocaleString("en-US");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const categories=["لابتوبات","سماعات","كيبورد","ماوس","ميكروفونات","شنط لابتوب","باور بانك","إكسسوارات"];
-let products=[],cart={},activeCategory="الكل",adminUser=null,adminOrdersCache=[];
+let products=[],cart={},activeCategory="الكل",adminUser=null,adminOrdersCache=[],appliedCoupon=null;
 try{cart=JSON.parse(localStorage.getItem("vortex_cart_v2")||"{}")}catch{}
 const saveCart=()=>localStorage.setItem("vortex_cart_v2",JSON.stringify(cart));
 function show(id){$("#"+id).classList.add("show")}function hide(id){$("#"+id).classList.remove("show")}
@@ -180,17 +180,30 @@ function updateCheckoutShipping(){
  $("#checkoutDepositRow").classList.toggle("hidden",!depositRequired);
  $("#checkoutDeposit").textContent=depositRequired?(gov?money(getShippingDeposit(gov))+" ج.م":"اختر المحافظة"):"—";
  $("#checkoutSubtotal").textContent=money(subtotal)+" ج.م";
- $("#checkoutGrandTotal").textContent=fee===null?"—":money(subtotal+fee)+" ج.م";
+ const couponDiscount=appliedCoupon?Math.min(subtotal,Number(appliedCoupon.discount_amount)||0):0;
+ $("#checkoutDiscountRow").classList.toggle("hidden",!couponDiscount);
+ $("#checkoutDiscount").textContent=money(couponDiscount)+" ج.م";
+ $("#checkoutGrandTotal").textContent=fee===null?"—":money(subtotal-couponDiscount+fee)+" ج.م";
 }
 $("#cGov").addEventListener("change",updateCheckoutShipping);
+$("#applyCouponBtn").onclick=async()=>{
+ const code=$("#couponCodeInput").value.trim().toUpperCase();
+ const subtotal=Object.entries(cart).reduce((sum,[id,q])=>{const p=products.find(x=>x.id===id);return sum+(p?finalPrice(p)*q:0)},0);
+ if(!code){appliedCoupon=null;$("#couponMsg").textContent="اكتب كود الخصم أولاً.";updateCheckoutShipping();return}
+ $("#applyCouponBtn").disabled=true;$("#couponMsg").textContent="جاري التحقق من الكود...";
+ const {data,error}=await db.rpc("validate_coupon",{p_code:code,p_subtotal:subtotal});
+ $("#applyCouponBtn").disabled=false;
+ if(error||!data?.valid){appliedCoupon=null;$("#couponMsg").textContent=data?.message||"تعذر التحقق من الكود.";updateCheckoutShipping();return}
+ appliedCoupon=data;$("#couponMsg").textContent=data.message+" — خصم "+money(data.discount_amount)+" جنيه.";updateCheckoutShipping();
+};
 $("#checkoutForm").onsubmit=async e=>{
  e.preventDefault();const btn=$("#submitOrder");btn.disabled=true;$("#checkoutMsg").textContent="جاري تسجيل الطلب...";
  const items=Object.entries(cart).filter(([id,q])=>q>0).map(([product_id,quantity])=>({product_id,quantity}));
  const address=$("#cCity").value.trim()+" - "+$("#cAddress").value.trim();
- const {data,error}=await db.rpc("create_order",{p_customer_name:$("#cName").value.trim(),p_phone:$("#cPhone").value.trim(),p_governorate:$("#cGov").value,p_address:address,p_notes:$("#cNotes").value.trim()||null,p_email:$("#cEmail").value.trim()||null,p_items:items});
+ const {data,error}=await db.rpc("create_order",{p_customer_name:$("#cName").value.trim(),p_phone:$("#cPhone").value.trim(),p_governorate:$("#cGov").value,p_address:address,p_notes:$("#cNotes").value.trim()||null,p_email:$("#cEmail").value.trim()||null,p_items:items,p_coupon_code:appliedCoupon?.code||null});
  btn.disabled=false;
  if(error){$("#checkoutMsg").textContent="تعذر تسجيل الطلب: "+error.message;return}
- cart={};saveCart();drawCart();$("#checkoutForm").reset();$("#checkoutMsg").innerHTML="تم تسجيل طلبك بنجاح.<br>رقم الطلب: <b>"+esc(data.order_id||"")+"</b><br>كود متابعة الطلب: <b style='color:var(--blue2)'>"+esc(data.tracking_code||"")+"</b>"+(data.shipping_deposit_required?"<br><b>مطلوب عربون شحن مسبق: "+money(data.shipping_deposit_amount)+" جنيه</b> — هيتم التواصل معاك لتأكيد طريقة الدفع.":"")+"<br>احتفظ بالكود ورقم موبايلك لمتابعة حالة الطلب من قسم «تتبع طلبك».";await loadProducts();
+ cart={};appliedCoupon=null;saveCart();drawCart();$("#checkoutForm").reset();$("#couponMsg").textContent="لو معاك كود خصم اكتبه واضغط تطبيق.";$("#checkoutMsg").innerHTML="تم تسجيل طلبك بنجاح.<br>رقم الطلب: <b>"+esc(data.order_id||"")+"</b><br>كود متابعة الطلب: <b style='color:var(--blue2)'>"+esc(data.tracking_code||"")+"</b>"+(data.shipping_deposit_required?"<br><b>مطلوب عربون شحن مسبق: "+money(data.shipping_deposit_amount)+" جنيه</b> — هيتم التواصل معاك لتأكيد طريقة الدفع.":"")+"<br>احتفظ بالكود ورقم موبايلك لمتابعة حالة الطلب من قسم «تتبع طلبك».";await loadProducts();
 };
 $("#search").addEventListener("input",renderProducts);$("#sort").addEventListener("change",renderProducts);
 if(new URLSearchParams(window.location.search).get("admin")==="1"){$("#admin").classList.remove("hidden");setTimeout(()=>$("#admin").scrollIntoView({behavior:"smooth"}),250)};
