@@ -24,7 +24,7 @@
 <section class="card affiliateView hidden" id="supportView"><h2>الدعم والسياسات</h2><h3>سياسات التسويق</h3><div id="policies" class="muted"></div><hr style="border-color:var(--line);margin:18px 0"><h3>المقترحات والشكاوى</h3><form id="feedback"><div class="grid"><div class="field"><label>النوع</label><select id="feedbackKind"><option value="suggestion">اقتراح</option><option value="complaint">شكوى</option></select></div><div class="field"><label>العنوان</label><input id="feedbackSubject" required></div></div><div class="field"><label>التفاصيل</label><textarea id="feedbackMessage" required></textarea></div><button>إرسال</button><span id="feedbackMsg" class="msg"></span></form></section>
 </section></main>
 <script>
-const db=window.supabase.createClient("https://vbomrsyedrbfgprdfbdh.supabase.co","sb_publishable_Oe1H5MVMqxVr8c6_AjXppQ_94QxEc8I");
+const db=window.supabase.createClient("https://vbomrsyedrbfgprdfbdh.supabase.co","sb_publishable_Oe1H5MVMqxVr8c6_AjXppQ_94QxEc8I",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"vortexpc-affiliate-auth",storage:window.localStorage}});
 const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>Number(n||0).toLocaleString("en-US")+" ج.م";
 let account=null, demoMode=false;
 async function init(){const {data}=await db.from("affiliate_settings").select("*").eq("id",true).maybeSingle();$("systemState").textContent=data?.is_enabled?"التسجيل متاح":"التسجيل متوقف حاليًا";$("signup").querySelector("button").disabled=!data?.is_enabled;const {data:u}=await db.auth.getUser();if(u.user)await loadAccount(u.user)}
