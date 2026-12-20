@@ -53,7 +53,7 @@ $("markAllRead").onclick=async()=>{
 };
 function watchAdminNotifications(){
  db.channel("vortex-admin-notifications").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},payload=>{
-  const n=payload.new;loadAdminNotifications();db.functions.invoke("vortex-telegram-notify",{body:{notification_id:n.id}}).then(({error})=>{if(error)console.warn("Telegram notification:",error.message)});
+  const n=payload.new;loadAdminNotifications();
   if("Notification" in window&&Notification.permission==="granted"){
    try{new Notification("VORTEX PC | "+n.title,{body:n.message,icon:"/favicon.ico"});}catch(_){}
   }
