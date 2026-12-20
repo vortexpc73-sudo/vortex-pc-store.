@@ -2,9 +2,11 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VORTEX PC | الإدارة</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#05070d;--panel:#0b1730;--line:#1c2a50;--blue:#2b7cff;--text:#e9eefb;--muted:#93a1c4;--ok:#2fd39a}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,Tahoma,sans-serif;line-height:1.7}.wrap{max-width:1200px;margin:auto;padding:20px}.top,.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.muted{color:var(--muted)}input,textarea,select,button{font:inherit;border-radius:8px;padding:9px}input,textarea,select{background:#050b19;border:1px solid var(--line);color:white;width:100%}button{border:0;background:var(--blue);color:white;font-weight:800;cursor:pointer}.secondary{background:transparent;border:1px solid var(--blue)}.danger{background:#a83248}.hidden{display:none!important}.field{margin:9px 0}table{width:100%;border-collapse:collapse;min-width:700px}td,th{text-align:right;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}.scroll{overflow:auto}.msg{color:#9dc8ff}.pill{display:inline-block;background:#17355f;border-radius:20px;padding:2px 9px}.product{border:1px solid var(--line);padding:10px;border-radius:10px}.product img{width:100%;height:110px;object-fit:contain}@media(max-width:600px){.wrap{padding:12px}.card{padding:12px}}
+
+.noticeWrap{position:relative}.noticeBtn{position:relative;background:#10264b;border:1px solid #2b7cff;border-radius:10px;padding:9px 13px}.noticeCount{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:20px;background:#e34d65;color:white;font-size:12px;margin-right:5px}.noticePanel{display:none;position:absolute;z-index:50;top:48px;left:0;width:min(390px,90vw);max-height:440px;overflow:auto;background:#0b1730;border:1px solid #2b7cff;border-radius:12px;padding:12px;box-shadow:0 12px 35px #0009}.noticePanel.open{display:block}.noticeItem{padding:10px;border-bottom:1px solid #1c2a50}.noticeItem small{color:#93a1c4}.noticeItem.unread{background:#10264b}
 </style></head><body><main class="wrap"><header class="top"><h2>VORTEX PC <span class="muted">/ لوحة الإدارة</span></h2><a href="./affiliate.html">صفحة المسوقين</a></header>
 <section id="loginCard" class="card"><h2>دخول الإدارة</h2><p class="muted">الدخول متاح لحسابات الإدارة المعتمدة فقط.</p><form id="loginForm" class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" required></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required></div><div class="field" style="align-self:end"><button>دخول</button></div></form><p id="loginMsg" class="msg"></p></section>
-<div id="adminApp" class="hidden"><section class="card top"><div><h2>لوحة التحكم</h2><span id="adminEmail" class="pill"></span></div><button id="logout" class="secondary">تسجيل خروج</button></section>
+<div id="adminApp" class="hidden"><div class="noticeWrap" style="display:flex;justify-content:flex-start;margin:12px 0"><button id="noticeBtn" class="noticeBtn" type="button">🔔 الإشعارات <span id="noticeCount" class="noticeCount">0</span></button><div id="noticePanel" class="noticePanel"><div class="top"><b>إشعارات المتجر</b><button id="enableDesktop" class="secondary" type="button">تفعيل إشعارات الكمبيوتر</button></div><div id="noticeList" class="muted">جاري تحميل الإشعارات...</div><button id="markAllRead" class="secondary" type="button" style="margin-top:8px">تحديد الكل كمقروء</button></div></div><section class="card top"><div><h2>لوحة التحكم</h2><span id="adminEmail" class="pill"></span></div><button id="logout" class="secondary">تسجيل خروج</button></section>
 <section class="card"><h3>إعدادات النظام</h3><label><input id="enabled" type="checkbox" style="width:auto"> تفعيل تسجيل المسوقين</label><div class="field"><label>السياسات</label><textarea id="policies" rows="5"></textarea></div><button id="saveSettings">حفظ الإعدادات</button><span id="settingsMsg" class="msg"></span></section>
 <section class="card"><h3>طلبات وحسابات المسوقين</h3><div id="accounts" class="scroll"></div></section>
 <section class="card"><h3>الطلبات والعملاء</h3><div id="orders" class="scroll"></div></section>
@@ -31,5 +33,32 @@ async function loadProducts(){const [{data:ps,error:e1},{data:aps,error:e2}]=awa
 $("saveProducts").onclick=async()=>{for(const p of productRows){const enabled=$("products").querySelector('[data-product-enabled="'+p.id+'"]').checked,profit=Number($("products").querySelector('[data-product-profit="'+p.id+'"]').value||0);const {error}=await db.from("affiliate_products").upsert({product_id:p.id,is_enabled:enabled,suggested_profit:profit,minimum_sale_price:Number(p.price),updated_at:new Date().toISOString()},{onConflict:"product_id"});if(error){$("productsMsg").textContent=error.message;return}}$("productsMsg").textContent="تم حفظ إعدادات المنتجات."};
 async function loadFeedback(){const {data,error}=await db.from("affiliate_feedback").select("*").order("created_at",{ascending:false});$("feedback").innerHTML=error?esc(error.message):'<table><thead><tr><th>النوع</th><th>العنوان والرسالة</th><th>الحالة</th><th>رد الإدارة</th><th>حفظ</th></tr></thead><tbody>'+(data||[]).map(f=>'<tr><td>'+esc(f.kind)+'</td><td>'+esc(f.subject)+'<br>'+esc(f.message)+'</td><td><select data-feedback-status="'+f.id+'">'+["open","in_progress","closed"].map(s=>'<option value="'+s+'" '+(f.status===s?"selected":"")+'>'+({open:"مفتوحة",in_progress:"قيد المتابعة",closed:"مغلقة"}[s])+'</option>').join("")+'</select></td><td><textarea data-feedback-reply="'+f.id+'">'+esc(f.admin_reply||"")+'</textarea></td><td><button data-save-feedback="'+f.id+'">حفظ</button></td></tr>').join("")+'</tbody></table>'}
 $("feedback").onclick=async e=>{const id=e.target.dataset.saveFeedback;if(!id)return;const status=$("feedback").querySelector('[data-feedback-status="'+id+'"]').value,admin_reply=$("feedback").querySelector('[data-feedback-reply="'+id+'"]').value;const {error}=await db.from("affiliate_feedback").update({status,admin_reply}).eq("id",id);alert(error?error.message:"تم حفظ الرد.");await loadFeedback()};
+
+async function loadAdminNotifications(){
+ const {data,error}=await db.from("admin_notifications").select("*").order("created_at",{ascending:false}).limit(40);
+ if(error){$("noticeList").textContent="تعذر تحميل الإشعارات: "+error.message;return}
+ const rows=data||[],unread=rows.filter(x=>!x.is_read).length;
+ $("noticeCount").textContent=unread;
+ $("noticeList").innerHTML=rows.length?rows.map(n=>'<div class="noticeItem '+(!n.is_read?'unread':'')+'"><b>'+esc(n.title)+'</b><div>'+esc(n.message)+'</div><small>'+new Date(n.created_at).toLocaleString("ar-EG")+'</small></div>').join(""):'لا توجد إشعارات حتى الآن.';
+}
+$("noticeBtn").onclick=()=>$("noticePanel").classList.toggle("open");
+$("enableDesktop").onclick=async()=>{
+ if(!("Notification" in window)){alert("المتصفح لا يدعم إشعارات الكمبيوتر.");return}
+ const p=await Notification.requestPermission();
+ alert(p==="granted"?"تم تفعيل إشعارات الكمبيوتر.":"لم يتم السماح بالإشعارات؛ راجع إعدادات الموقع في المتصفح.");
+};
+$("markAllRead").onclick=async()=>{
+ const {error}=await db.from("admin_notifications").update({is_read:true}).eq("is_read",false);
+ if(error)alert(error.message);await loadAdminNotifications();
+};
+function watchAdminNotifications(){
+ db.channel("vortex-admin-notifications").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},payload=>{
+  const n=payload.new;loadAdminNotifications();
+  if("Notification" in window&&Notification.permission==="granted"){
+   try{new Notification("VORTEX PC | "+n.title,{body:n.message,icon:"/favicon.ico"});}catch(_){}
+  }
+ }).subscribe();
+}
+
 boot();
 </script></body></html>
