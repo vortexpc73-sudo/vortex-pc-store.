@@ -131,7 +131,7 @@ async function loadProducts(){
  $("#productGrid").innerHTML='<div class="empty">جاري تحميل المنتجات...</div>';
  const {data,error}=await db.from("products").select("id,name,description,category,price,discount_percent,free_shipping,shipping_fee,is_offer,requires_shipping_deposit,stock,image_url,is_active,created_at").eq("is_active",true).order("created_at",{ascending:false});
  if(error){$("#productGrid").innerHTML='<div class="empty">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</div>';console.error(error);return}
- products=data||[];renderProducts();renderOffers();drawCart();updateCheckoutShipping();
+ products=data||[];renderCategories();renderProducts();renderOffers();drawCart();updateCheckoutShipping();
 }
 function discountPercent(p){return Math.max(0,Math.min(100,Number(p.discount_percent)||0))}
 function discountAmount(p){return Math.round(Number(p.price)*discountPercent(p)/100*100)/100}
